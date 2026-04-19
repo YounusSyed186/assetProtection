@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  assets    Asset[]
+}
+
+model Asset {
+  id        String   @id @default(uuid())
+  title     String
+  type      String   // "image" | "video"
+  path      String   // Path in the local storage
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+  
+  fingerprints Fingerprint[]
+  alerts       Alert[]
+}
+
+model Fingerprint {
+  id        String   @id @default(uuid())
+  hash      String   // The perceptual hash
+  assetId   String
+  asset     Asset    @relation(fields: [assetId], references: [id])
+  frame     Int?     // Frame number for video, null for image
+  createdAt DateTime @default(now())
+
+  @@index([hash])
+}
+
+model Alert {
+  id          String   @id @default(uuid())
+  assetId     String
+  asset       Asset    @relation(fields: [assetId], references: [id])
+  sourceUrl   String?  // Where the leak was found
+  similarity  Float    // Similarity score (0-100)
+  status      String   @default("OPEN") // "OPEN" | "RESOLVED"
+  createdAt   DateTime @default(now())
+}
